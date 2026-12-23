@@ -1,53 +1,96 @@
 # Aegis RPS — Generalized Non-Transitive Rock-Paper-Scissors
 
-A single-player React + TypeScript + Vite web application implementing generalized non-transitive Rock-Paper-Scissors with provably fair HMAC-SHA256 commitments, drag-and-drop move configuration, and a dynamic AI Rules Assistant.
+**Live Demo: [https://aegis-rps.vercel.app/](https://aegis-rps.vercel.app/)**
+
+A single-player Rock-Paper-Scissors game that generalizes to any odd number of moves (3, 5, 7, …). Every round is provably fair: the computer commits to its move with an HMAC-SHA256 digest before you choose, and you can verify the commitment afterwards. An AI rules assistant answers questions about the current move set.
+
+## Screenshots
+
+> Screenshots are not available yet. Placeholders:
+
+| Game arena | Settings & relationship map | AI help bot |
+| --- | --- | --- |
+| _TODO: `docs/screenshots/arena.png`_ | _TODO: `docs/screenshots/settings.png`_ | _TODO: `docs/screenshots/ai-bot.png`_ |
 
 ## Features
 
-- **Generalized Non-Transitive Engine**: Supports any odd number of moves $\ge 3$ (default: `Rock`, `Paper`, `Scissors`).
-  - For $N$ moves and $p = \lfloor N/2 \rfloor$, player index $i$ vs computer index $j$ uses $d = (j - i + N) \bmod N$:
-    - $d = 0$: Draw
-    - $1 \le d \le p$: Player loses
-    - $p < d < N$: Player wins
-  - Uniform computer move selection using `crypto.getRandomValues()` with rejection sampling.
-- **HMAC-SHA256 Fairness**:
-  - Generates a 32-byte random secret key per round using `crypto.getRandomValues()`.
-  - Commits to the computer's move index before the player chooses using the browser Web Crypto API (`HMAC-SHA256`).
-  - Reveals the computer move, secret key, and an independent **Verify HMAC** button after submission.
-- **Move Settings & Relationship Map**:
-  - Add (with automatic thematic names), delete, rename, and drag-and-drop reorder moves via `@dnd-kit`.
-  - Validates odd move counts $\ge 3$, non-empty names, and uniqueness; blocks invalid configurations from starting a round.
-  - Interactive circular SVG relationship map.
-- **AI Help Bot**:
-  - Dynamically injects the active move list and complete win/loss table into the assistant prompt.
-  - Supports both local `VITE_AI_API_KEY` and a secure Vercel serverless endpoint (`/api/chat`).
+- **Generalized engine** — any odd number of moves ≥ 3 (default: Rock, Paper, Scissors). For `N` moves and `p = floor(N/2)`, with player index `i` and computer index `j`, let `d = (j - i + N) % N`:
+  - `d = 0` → draw
+  - `1 ≤ d ≤ p` → player loses
+  - `p < d < N` → player wins
+- **Unbiased computer move** — chosen with `crypto.getRandomValues()` plus rejection sampling (no `Math.random()`).
+- **HMAC fairness** — each round uses a fresh 32-byte secret key. The HMAC-SHA256 of the computer move index is shown before you pick; the key and move are revealed only after you submit. A **Verify** button recomputes the HMAC with the Web Crypto API and compares it to the original commitment.
+- **Move settings** — add, delete, rename and drag-and-drop reorder moves (`@dnd-kit`). New moves get names from a thematic pool. Invalid setups (even count, fewer than 3, empty or duplicate names) cannot start a round.
+- **Relationship map** — interactive circular diagram of what each move beats and loses to.
+- **Gameplay** — result screen, session scoreboard (wins / losses / draws), new rounds and per-round history with verification. All state is client-side and in-memory; there is no login, database or persistent storage.
+- **AI help bot** — answers questions such as "What beats Osiris?" or "Does Paper beat Rock?" using the live move list and order.
 
-## Development
+## Tech Stack
+
+- React 19, TypeScript, Vite
+- Tailwind CSS, lucide-react
+- `@dnd-kit` for drag-and-drop
+- Web Crypto API for randomness and HMAC
+- Vercel serverless function (`api/chat.ts`) for the AI bot
+- Vitest for tests
+
+## Getting Started
 
 ```bash
 npm install
 npm run dev
 ```
 
-Run tests, lint, and production build:
+The game is fully playable with `npm run dev`. The AI bot is not: plain Vite does not serve `/api/chat`, so the bot shows a setup message instead. See below to test it locally.
+
+## Testing & Quality
 
 ```bash
-npm test
-npm run lint
-npm run build
+npm test          # unit tests (game engine, HMAC, /api/chat)
+npm run lint      # ESLint
+npm run build     # type-check (tsc -b) + production build
 ```
 
-## AI Help Bot Setup
+## AI Help Bot Configuration
 
-The browser never sees an AI key. The chat panel posts to the serverless endpoint `/api/chat` (`api/chat.ts`), which reads server-side env vars. If they are missing, the bot shows a setup message with the exact missing variable.
+The browser never calls an AI provider and never sees an API key. The chat panel only sends requests to the serverless endpoint `POST /api/chat` ([api/chat.ts](api/chat.ts)), which reads its configuration from **server-side** environment variables. If they are missing, the bot shows a setup message naming the missing variable rather than pretending to work.
 
-| Variable | Description |
-| --- | --- |
-| `AI_PROVIDER` | `gemini` or `openai` (required) |
-| `AI_API_KEY` | Provider API key, e.g. a Google AI Studio key (required) |
-| `AI_MODEL` | Optional. Defaults: `gemini-3.5-flash-lite` / `gpt-4o-mini` |
-| `AI_API_URL` | Optional, OpenAI-compatible endpoints only |
+| Variable | Required | Description |
+| --- | --- | --- |
+| `AI_PROVIDER` | Yes | `gemini` or `openai` |
+| `AI_API_KEY` | Yes | API key for the selected provider |
+| `AI_MODEL` | No | Model override. Defaults: `gemini-3.5-flash-lite` (Gemini), `gpt-4o-mini` (OpenAI) |
+| `AI_API_URL` | No | Custom endpoint for OpenAI-compatible APIs (OpenAI provider only) |
 
-**Vercel:** set `AI_PROVIDER=gemini` and `AI_API_KEY=<your key>` in Project Settings -> Environment Variables, then redeploy.
+> Never prefix these variables with `VITE_`; Vite would embed them in the public browser bundle.
 
-**Local:** copy `.env.example` to `.env.local` and run `vercel dev` (plain `vite dev` does not serve `/api/chat`). Never use a `VITE_` prefix for the key.
+### Gemini (Google AI Studio)
+
+```env
+AI_PROVIDER=gemini
+AI_API_KEY=your_google_ai_studio_key
+```
+
+Create a key at <https://aistudio.google.com/apikey>.
+
+### OpenAI
+
+```env
+AI_PROVIDER=openai
+AI_API_KEY=your_openai_key
+```
+
+### Deploy on Vercel
+
+1. Import the repository into Vercel (`api/chat.ts` is served automatically at `/api/chat`).
+2. In **Project Settings → Environment Variables**, set `AI_PROVIDER` and `AI_API_KEY` (and optionally `AI_MODEL`).
+3. Redeploy so the new variables take effect.
+
+### Test the AI bot locally
+
+Local AI testing requires the [Vercel CLI](https://vercel.com/docs/cli), because it runs the serverless function alongside the app:
+
+1. Copy `.env.example` to `.env.local` and set `AI_PROVIDER` and `AI_API_KEY`.
+2. Run `vercel dev` (instead of `npm run dev`) and open the URL it prints.
+
+`.env.local` is git-ignored; do not commit real keys.
