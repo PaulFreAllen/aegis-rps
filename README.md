@@ -39,19 +39,15 @@ npm run build
 
 ## AI Help Bot Setup
 
-The app never hardcodes or exposes a private API key in frontend code. If no key is configured, the AI Help Bot displays setup instructions instead of faking responses.
+The browser never sees an AI key. The chat panel posts to the serverless endpoint `/api/chat` (`api/chat.ts`), which reads server-side env vars. If they are missing, the bot shows a setup message with the exact missing variable.
 
-### Option 1: Local Development (`VITE_AI_API_KEY`)
-Create `.env.local` in the project root:
+| Variable | Description |
+| --- | --- |
+| `AI_PROVIDER` | `gemini` or `openai` (required) |
+| `AI_API_KEY` | Provider API key, e.g. a Google AI Studio key (required) |
+| `AI_MODEL` | Optional. Defaults: `gemini-2.5-flash` / `gpt-4o-mini` |
+| `AI_API_URL` | Optional, OpenAI-compatible endpoints only |
 
-```env
-VITE_AI_API_KEY=your_gemini_or_openai_api_key
-# Optional overrides:
-# VITE_AI_API_URL=https://api.openai.com/v1/chat/completions
-# VITE_AI_MODEL=gpt-4o-mini
-```
+**Vercel:** set `AI_PROVIDER=gemini` and `AI_API_KEY=<your key>` in Project Settings -> Environment Variables, then redeploy.
 
-### Option 2: Production on Vercel (`/api/chat`)
-1. Deploy the project to Vercel (which automatically serves `api/chat.ts` at `/api/chat`).
-2. Set `AI_API_KEY` (or `GEMINI_API_KEY` / `OPENAI_API_KEY`) in your Vercel Project Environment Variables.
-3. Requests from the AI Help Bot automatically route through `/api/chat` when `VITE_AI_API_KEY` is not set in the client.
+**Local:** copy `.env.example` to `.env.local` and run `vercel dev` (plain `vite dev` does not serve `/api/chat`). Never use a `VITE_` prefix for the key.

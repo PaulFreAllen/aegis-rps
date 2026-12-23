@@ -9,7 +9,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import type { ChatMessage, MoveItem, MovesValidationResult } from '../types/game';
-import { askAiHelpBot, isClientAiKeyConfigured } from '../utils/aiClient';
+import { askAiHelpBot } from '../utils/aiClient';
 import { generateRulesetDescription } from '../utils/gameEngine';
 
 interface AiHelpBotProps {
@@ -41,7 +41,6 @@ export function AiHelpBot({ moves, validation }: AiHelpBotProps) {
   const [showRulesPreview, setShowRulesPreview] = useState(false);
 
   const rulesetDescription = generateRulesetDescription(moves);
-  const hasClientKey = isClientAiKeyConfigured();
 
   const osirisMove = moves.find(
     (m) => m.name.trim().toLowerCase() === 'osiris'
@@ -76,7 +75,9 @@ export function AiHelpBot({ moves, validation }: AiHelpBotProps) {
         ...prev,
         makeChatMessage(
           'assistant',
-          'AI provider is not configured. See the setup instructions below to connect an API key via VITE_AI_API_KEY (local dev) or Vercel serverless /api/chat (production).',
+          res.error
+            ? `AI is not configured: ${res.error}`
+            : 'AI provider is not configured. See the setup instructions below.',
           true
         ),
       ]);
@@ -119,18 +120,12 @@ export function AiHelpBot({ moves, validation }: AiHelpBotProps) {
 
         <span
           className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-            hasClientKey
-              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
-              : notConfigured
+            notConfigured
                 ? 'bg-amber-500/10 text-amber-300 border-amber-500/25'
                 : 'bg-slate-800 text-slate-300 border-slate-700'
           }`}
         >
-          {hasClientKey
-            ? 'VITE_AI_API_KEY Ready'
-            : notConfigured
-              ? 'Setup Required'
-              : 'Auto (/api/chat)'}
+          {notConfigured ? 'Setup Required' : 'Server (/api/chat)'}
         </span>
       </div>
 
@@ -166,24 +161,17 @@ export function AiHelpBot({ moves, validation }: AiHelpBotProps) {
             <span>AI Provider Not Configured</span>
           </div>
           <p className="text-amber-100/90 leading-relaxed">
-            To enable live AI answers without exposing secrets in production:
+            Set these server-side environment variables (Vercel Project
+            Settings, or <code className="bg-slate-950/60 px-1 py-0.5 rounded">.env.local</code>{' '}
+            with <code className="bg-slate-950/60 px-1 py-0.5 rounded">vercel dev</code>):
           </p>
           <ul className="list-disc list-inside text-[11px] text-amber-200/85 space-y-1">
             <li>
-              <strong>Local Dev:</strong> Add{' '}
-              <code className="bg-slate-950/60 px-1 py-0.5 rounded">
-                VITE_AI_API_KEY=...
-              </code>{' '}
-              to <code className="bg-slate-950/60 px-1 py-0.5 rounded">.env.local</code>{' '}
-              and restart Vite.
+              <code className="bg-slate-950/60 px-1 py-0.5 rounded">AI_PROVIDER=gemini</code>
             </li>
             <li>
-              <strong>Vercel Production:</strong> Set{' '}
-              <code className="bg-slate-950/60 px-1 py-0.5 rounded">
-                AI_API_KEY
-              </code>{' '}
-              in Vercel Environment Variables; requests automatically route
-              through <code className="bg-slate-950/60 px-1 py-0.5 rounded">/api/chat</code>.
+              <code className="bg-slate-950/60 px-1 py-0.5 rounded">AI_API_KEY=...</code>{' '}
+              (Google AI Studio key; never use a <code>VITE_</code> prefix)
             </li>
           </ul>
         </div>
