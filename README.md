@@ -45,7 +45,7 @@ The browser never sees an AI key. The chat panel posts to the serverless endpoin
 | --- | --- |
 | `AI_PROVIDER` | `gemini` or `openai` (required) |
 | `AI_API_KEY` | Provider API key, e.g. a Google AI Studio key (required) |
-| `AI_MODEL` | Optional. Defaults: `gemini-2.5-flash` / `gpt-4o-mini` |
+| `AI_MODEL` | Optional. Defaults: `gemini-3.5-flash-lite` / `gpt-4o-mini` |
 | `AI_API_URL` | Optional, OpenAI-compatible endpoints only |
 
 **Vercel:** set `AI_PROVIDER=gemini` and `AI_API_KEY=<your key>` in Project Settings -> Environment Variables, then redeploy.

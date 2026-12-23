@@ -58,7 +58,7 @@ async function callGemini(
   systemPrompt: string,
   messages: Array<{ role: Role; content: string }>
 ): Promise<{ status: number; reply?: string; error?: string }> {
-  const model = process.env.AI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.AI_MODEL || 'gemini-3.5-flash-lite';
 
   const contents = messages
     .filter((m) => m.role !== 'system')
